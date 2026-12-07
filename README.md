@@ -1,5 +1,7 @@
 # CMPE 401 Project 2 · Time-series modelling benchmark
 
+**Team:** Jahan Shah and Bheema Marabai
+
 This project reproduces two Keras examples. The FordA Transformer assigns a class to an entire engine-sensor trace. The Jena Climate LSTM forecasts a continuous temperature from past weather observations. Three FordA modifications test how the model uses sample order, local patterns, and patch position.
 
 ## Results
