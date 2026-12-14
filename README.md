@@ -99,8 +99,13 @@ python -m benchmark.forda --epochs 1 --output runs/forda-literal
 
 `benchmark/forda.py` and `benchmark/climate.py` contain the experiment code. `results/<run>/` contains the epoch log, metrics, predictions, and checkpoint. Import `benchmark.forda` before loading a FordA checkpoint to register its custom position layer. The Jena checkpoint loads into `benchmark.climate.build_model()`. The [figure script](benchmark/figures.py) regenerates both plots from the logged outputs.
 
-## Sources and contributions
+## Team contributions
+
+- **Jahan Shah** coordinated the Project 2 benchmark, analysis, verification, and GitHub submission. Codex assisted with implementation, experiment execution, and documentation. [Benchmark and baseline results](https://github.com/shahjahan0011/cmpe401-project-2/commit/5877f2b72606af7da986e2a48b0917579754696e) · [Evaluation and report](https://github.com/shahjahan0011/cmpe401-project-2/commit/5eeca612a5c4999f3b9cc054345e5e1a204f8c4a)
+- **Bheema Marabai** supplied the original YOLO11/VisDrone pipeline and report template for the team's Project 1. [Project 1 starter code](https://github.com/shahjahan0011/cmpe401-project-1/commit/58592fcc7eb45c0e379f2cd928a0817cf78395ce)
+
+## Sources
 
 - FordA baseline adapted from Theodoros Ntakouris’s [Keras Transformer example](https://keras.io/examples/timeseries/timeseries_classification_transformer/). The [FordA dataset archive](https://www.timeseriesclassification.com/description.php?Dataset=FordA) describes the classification task.
 - Jena baseline adapted from Prabhanshu Attri, Yashika Sharma, Kristi Takach, and Falak Shah’s [Keras weather example](https://keras.io/examples/timeseries/timeseries_weather_forecasting/). The [Max Planck Institute for Biogeochemistry](https://www.bgc-jena.mpg.de/wetter/) records the weather observations.
-- Project additions include the experiment runners, FordA variants, evaluation controls, and verification code. Codex assisted with implementation, experiment execution, and documentation. Keras examples carry the [Apache 2.0 license](LICENSE).
+- The Keras examples carry the [Apache 2.0 license](LICENSE).
