@@ -17,7 +17,7 @@ All four rows use the same 40-epoch cap and the same held-out test split. The va
 | [Patch embedding](results/patch/metrics.json) | 278,194 | 18 / 28 | 0.5923 | 67.05% | 67.28% |
 | [Patch embedding + position](results/patch-position/metrics.json) | 278,514 | 12 / 22 | 0.5920 | 67.73% | 68.10% |
 
-The full current graph reached 51.59% after one training epoch. With a 150-epoch cap, the folded current graph stopped after 61 epochs and also scored 51.59%, the majority-class rate. The same cap with sample-wise pooling reached 83.71% test accuracy and 0.3616 test loss. The published 93,130-parameter run reports 84.32% test accuracy and 0.3544 test loss. [Direct one-epoch run](results/forda-literal/metrics.json) · [Extended current run](results/baseline-150/metrics.json) · [Extended sample-wise run](results/samplewise-150/metrics.json) · [Published Keras run](https://keras.io/examples/timeseries/timeseries_classification_transformer/)
+The current 29,258-parameter graph scored 51.59% in both the direct one-epoch check and a direct 12-epoch run. In the longer direct run, validation loss fell slightly to 0.6926 and the model predicted the majority class on every test trace, giving 50.00% balanced accuracy. With a 150-epoch cap, the folded current graph stopped after 61 epochs and also scored 51.59%. The same cap with sample-wise pooling reached 83.71% test accuracy and 0.3616 test loss. The published 93,130-parameter run reports 84.32% test accuracy and 0.3544 test loss. [Direct 12-epoch run](results/forda-literal-12/metrics.json) · [Extended folded run](results/baseline-150/metrics.json) · [Extended sample-wise run](results/samplewise-150/metrics.json) · [Published Keras run](https://keras.io/examples/timeseries/timeseries_classification_transformer/)
 
 ### Jena Climate forecasting
 
@@ -38,7 +38,7 @@ Metrics use the same 118,352 validation windows for both methods. The LSTM reduc
 
 **Reproduction discrepancy.** The current [Keras example](https://keras.io/examples/timeseries/timeseries_classification_transformer/) specifies `channels_last` pooling, which averages the 500-position sequence into one value. Its published model summary instead shows 500 pooled values and 93,130 parameters, consistent with `channels_first` pooling on the same input shape. The historical output reports 84.32% test accuracy. The separate 150-epoch-cap runs compare these two readings of the example.
 
-**Why the difference matters.** Both branches in every unpatched block use layer normalization across a single output channel. For any scalar \(x\), the channel mean is \(x\) and the variance is zero, so the normalized term is zero and the layer returns its trainable offset \(\beta\). In exact arithmetic, each block therefore passes the input through with two learned scalar offsets. Averaging the residual over time reduces the trace to a near-constant mean because the traces are already centered. Keeping all 500 positions lets the dense head learn from the waveform. The 40-epoch comparisons and extended runs fold the unpatched branches to the equivalent scalar shifts for CPU training, then transfer the learned offsets and dense weights back into the full graph. The run records include measured probability differences on a fixed 16-trace test probe. Floating-point rounding and random dropout streams can differ between engines. A separate literal run trains the current Keras architecture directly for one full-data epoch.
+**Why the difference matters.** Both branches in every unpatched block use layer normalization across a single output channel. For any scalar \(x\), the channel mean is \(x\) and the variance is zero, so the normalized term is zero and the layer returns its trainable offset \(\beta\). In exact arithmetic, each block therefore passes the input through with two learned scalar offsets. Averaging the residual over time reduces the trace to a near-constant mean because the traces are already centered. Keeping all 500 positions lets the dense head learn from the waveform. The 40-epoch comparisons and extended runs fold the unpatched branches to the equivalent scalar shifts for CPU training, then transfer the learned offsets and dense weights back into the full graph. The run records include measured probability differences on a fixed 16-trace test probe. Floating-point rounding and random dropout streams can differ between engines. The direct runs train all four Transformer blocks and give the same majority-class result with the current pooling axis. [Direct training history](results/forda-literal-12/history.csv)
 
 ### Three modifications
 
@@ -85,7 +85,7 @@ For seed 401, we resampled the same test traces for both models in each comparis
 
 ## Reproduce and verify
 
-Use Python 3.12. The recorded runs used TensorFlow 2.20.0 and Keras 3.12.0 on Apple Silicon CPU. The scripts download the official data files on first use and log SHA-256 hashes. Runs write to `runs/` by default and can be regenerated without changing the shipped `results/`.
+Use Python 3.12 from a checkout of this repository. The recorded runs used TensorFlow 2.20.0 and Keras 3.12.0 on Apple Silicon CPU. The scripts download the official data files on first use and log SHA-256 hashes. Runs write to `runs/` by default. Use `benchmark.verify` to check the supplied checkpoints and predictions before launching the longer training commands.
 
 ```bash
 python3.12 -m venv .venv
@@ -120,9 +120,9 @@ python -m benchmark.robustness --results runs --output runs/robustness.json
 python -m benchmark.forda --engine folded --output runs/baseline-150
 python -m benchmark.forda --config samplewise --engine folded --output runs/samplewise-150
 
-# Train the current published architecture directly for one full-data epoch.
-# Omit --epochs 1 to use its original 150-epoch cap with early stopping.
+# Reproduce the direct architecture checks.
 python -m benchmark.forda --epochs 1 --output runs/forda-literal
+python -m benchmark.forda --epochs 12 --output runs/forda-literal-12
 ```
 
 `benchmark/forda.py` and `benchmark/climate.py` contain the experiment code. `results/<run>/` contains the epoch log, metrics, predictions, and checkpoint. Import `benchmark.forda` before loading a FordA checkpoint to register its custom position layer. The Jena checkpoint loads into `benchmark.climate.build_model()`. The [figure script](benchmark/figures.py) regenerates both plots from the logged outputs.
