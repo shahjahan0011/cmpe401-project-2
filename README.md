@@ -101,7 +101,7 @@ python -m benchmark.forda --epochs 1 --output runs/forda-literal
 
 ## Team contributions
 
-**Jahan Shah and Bheema Marabai** contributed jointly to the FordA and Jena Climate benchmark, the experiment comparisons, and the interpretation of the results. Jahan coordinated the final verification and GitHub submission. Codex assisted with implementation, experiment execution, and documentation. [Benchmark and baseline results](https://github.com/shahjahan0011/cmpe401-project-2/commit/5877f2b72606af7da986e2a48b0917579754696e) · [Evaluation and report](https://github.com/shahjahan0011/cmpe401-project-2/commit/5eeca612a5c4999f3b9cc054345e5e1a204f8c4a)
+**Jahan Shah and Bheema Marabai** contributed jointly to the FordA and Jena Climate benchmark, the experiment comparisons, and the interpretation of the results. Jahan coordinated the final verification and GitHub submission. [Benchmark results](#results) · [Verification code](benchmark/verify.py)
 
 ## Sources
 
