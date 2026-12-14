@@ -52,6 +52,21 @@ The two patch variants retain the current example’s temporal pooling, four blo
 
 ![Validation loss and accuracy over epochs for the four FordA configurations](results/figures/forda-validation.png)
 
+### Repeat runs and uncertainty
+
+We repeated the 40-epoch-cap benchmark with seeds 402 and 403. Each seed sets the training/validation split and initialization. All configurations within a seed use the same split, and the official 1,320-trace test set stays fixed.
+
+| FordA test accuracy | Seed 401 | Seed 402 | Seed 403 | Mean |
+| --- | ---: | ---: | ---: | ---: |
+| Current baseline | 51.59% | 51.59% | 51.59% | 51.59% |
+| Keep sample positions | 80.00% | 82.12% | 81.52% | 81.21% |
+| Patch embedding | 67.05% | 70.08% | 67.27% | 68.13% |
+| Patch embedding + position | 67.73% | 69.02% | 60.91% | 65.88% |
+
+Keeping sample positions improved accuracy by an average of 29.62 percentage points. Patch embedding improved it by 16.54 points. Position vectors helped by 0.68 points on seed 401 and reduced accuracy on both repeat runs, for a mean change of −2.25 points against patch embedding alone.
+
+For seed 401, we resampled the same test traces for both models in each comparison, with 10,000 paired bootstrap draws. The 95% interval for the accuracy change was +25.00 to +31.74 points for keeping sample positions, +11.59 to +19.39 for patch embedding, and −1.44 to +2.73 for adding patch positions. These intervals quantify test-sample variation for the models trained with seed 401. The table shows how the observed results varied when we changed the training seed and validation split. [Robustness results](results/robustness.json) · [Analysis code](benchmark/robustness.py)
+
 ## Jena Climate · LSTM forecasting
 
 **Data and protocol.** The [Keras weather example](https://keras.io/examples/timeseries/timeseries_weather_forecasting/) uses measurements from the Max Planck Institute weather station in Jena. This reproduction selects pressure, temperature, saturation vapor pressure, vapor pressure deficit, specific humidity, air density, and wind speed. It uses the first 71.5% of rows to compute per-feature means and standard deviations. Sliding windows advance one source row at a time, and each window samples every sixth row, giving 120 nominally hourly observations and input shape `(batch, 120, 7)`. The target is one future standardized temperature per window.
@@ -66,7 +81,7 @@ The two patch variants retain the current example’s temporal pooling, four blo
 
 **Which model was easier to understand, and why?** The LSTM was easier to trace. Each time step updates one recurrent state, and a single dense unit maps the final state to temperature. The Transformer required following both the attention tensor and the normalization and pooling axes. The FordA example showed why inspecting intermediate shapes matters as much as reading the layer names.
 
-**What improvements were tried, and what did they show?** Retaining the 500 sample positions improved test accuracy by 28.41 percentage points at the common budget. Patch embedding brought accuracy to 67.05% while reducing attention from 500 to 20 tokens per trace. Zero-initialized position vectors preserved the initial predictions of the patch-only model and increased test accuracy by 0.68 percentage points. Validation loss was 0.5920 with position vectors and 0.5923 without them. The reversal check confirms that the position-aware model responds to patch order. The sample-wise configuration had the best validation loss and test accuracy at the shared budget. With one split and seed, the small positional gain should be treated as an observation for this run.
+**What improvements were tried, and what did they show?** Retaining the 500 sample positions gave the strongest results across all three seeds. Patch embedding also improved on the baseline while reducing attention from 500 to 20 tokens per trace. Zero-initialized position vectors preserved the initial predictions of the patch-only model and made the trained model respond to patch reversal. The repeat runs showed that sensitivity to patch order did not reliably improve test accuracy on this task.
 
 ## Reproduce and verify
 
@@ -87,6 +102,19 @@ python -m benchmark.forda --config samplewise --engine folded --epochs 40 --outp
 python -m benchmark.forda --config patch --epochs 40 --output runs/patch
 python -m benchmark.forda --config patch-position --epochs 40 --output runs/patch-position
 python -m benchmark.figures --source runs --output runs/figures
+
+# Repeat the four FordA configurations with the two additional seeds.
+for seed in 402 403; do
+  for config in baseline samplewise; do
+    python -m benchmark.forda --config "$config" --engine folded --epochs 40 \
+      --seed "$seed" --output "runs/$config-seed$seed"
+  done
+  for config in patch patch-position; do
+    python -m benchmark.forda --config "$config" --epochs 40 \
+      --seed "$seed" --output "runs/$config-seed$seed"
+  done
+done
+python -m benchmark.robustness --results runs --output runs/robustness.json
 
 # Match the historical 150-epoch cap for both pooling settings.
 python -m benchmark.forda --engine folded --output runs/baseline-150
